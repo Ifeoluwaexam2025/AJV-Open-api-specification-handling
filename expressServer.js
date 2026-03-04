@@ -51,8 +51,19 @@ class ExpressServer {
 
     const spec = loadOpenApiSpec(this.openApiPath);
     const weatherSchema = getWeatherSchema(spec);
+    weatherSchema.properties.temperature.realisticTemperature = true;
 
     const ajv = new Ajv({ allErrors: true, strict: false });
+    ajv.addKeyword({
+      keyword: "realisticTemperature",
+      type: "number",
+      validate: function (schema, data) {
+        if (!schema) return true;
+
+        return data >= -90 && data <= 60;
+      },
+      errors: false
+    })
     addFormats(ajv);
 
     const validateWeather = ajv.compile(weatherSchema);
@@ -80,10 +91,30 @@ class ExpressServer {
         });
       }
 
+      const { cityCode, temperature } = req.body;
+      if(cityCode=="DXB" && temperature < 0){
+        return res.status(400).json({
+          error: "VALIDATION_FAILED",
+          message: "temperature must be above 0 for city code DXB",
+          details: [{ path: "/temperature", message: "invalid temperature for city code" }]
+        });
+      }
+      if(cityCode== "HEL" && (temperature < -40 || temperature > 40)){
+         return res.status(400).json({
+            error: "VALIDATION_FAILED",
+            message: "Business rule violation",
+            details: [{
+              path: "/temperature",
+              message: "For HEL, temperature must be between -40 and 40"
+            }]
+          });
+      }
+      console.log('AJV middleware executed')
+
       next();
     };
 
-    this.app.post('/weather', weatherValidateMw);
+   
 
 
     // Simple test to see that the server is up and responding
@@ -109,6 +140,7 @@ class ExpressServer {
         validateRequests: false 
       }),
     );
+     this.app.post('/weather', weatherValidateMw);
   }
 
   launch() {

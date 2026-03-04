@@ -14,6 +14,7 @@ const weatherGET = async (request, response) => {
 
 const weatherPOST = async (request, response) => {
   await Controller.handleRequest(request, response, service.weatherPOST);
+  console.log('Controller executed');
 };
 
 

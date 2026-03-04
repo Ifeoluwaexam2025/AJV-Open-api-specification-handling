@@ -31,6 +31,7 @@ const weatherPOST = ({ weather }) => new Promise(
       resolve(Service.successResponse({
         weather,
       }));
+      console.log('Controller executed');
     } catch (e) {
       reject(Service.rejectResponse(
         e.message || 'Invalid input',
